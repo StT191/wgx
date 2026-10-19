@@ -1,16 +1,16 @@
 
 #[macro_export]
 macro_rules! features {
-    ($($feature:ident),*) => {
+    ($($feature:ident),* $(,)?) => {
         $crate::wgpu::Features::empty() $( | $crate::wgpu::Features::$feature )*
     };
 }
 
 #[macro_export]
 macro_rules! limits {
-    ($($key:ident: $value:expr),*) => {
+    ($($key:ident: $value:expr),* $(,)?) => {
         $crate::wgpu::Limits {
-            $($key: $value, )*
+            $( $key: $value, )*
             ..{
                 #[cfg(not(target_family = "wasm"))] let limits = $crate::wgpu::Limits::default();
                 #[cfg(target_family = "wasm")] let limits = $crate::wgpu::Limits::downlevel_webgl2_defaults();
@@ -169,7 +169,7 @@ macro_rules! bind {
 
 #[macro_export]
 macro_rules! vertex_dsc {
-    ($step:ident, $($loc:expr => $fmt:ident),*) => {
+    ($step:ident, $($loc:expr => $fmt:ident),* $(,)?) => {
         Some($crate::wgpu::VertexBufferLayout {
             array_stride: ($($crate::wgpu::VertexFormat::$fmt.size() + )* 0) as $crate::wgpu::BufferAddress,
             step_mode: $crate::wgpu::VertexStepMode::$step,
@@ -181,7 +181,7 @@ macro_rules! vertex_dsc {
 
 #[macro_export]
 macro_rules! shader_constants {
-    ($($const:ident: $value:expr),*) => {
+    ($($const:ident: $value:expr),* $(,)?) => {
         [$( (::std::stringify!($const), $value as f64), )*]
     };
 }

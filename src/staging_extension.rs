@@ -1,6 +1,6 @@
 
 use std::{sync::mpsc::sync_channel, ops::RangeBounds};
-use wgpu::{Buffer, BufferSlice, BufferAddress, BufferSize, BufferViewMut, WriteOnly, util::StagingBelt, CommandEncoder};
+use wgpu::{Buffer, BufferSlice, BufferSize, BufferViewMut, WriteOnly, util::StagingBelt, CommandEncoder};
 use crate::{*};
 use anyhow::{Result as Res};
 
@@ -38,15 +38,15 @@ impl WriteOnlyExtension for WriteOnly<'_, [u8]> {
 pub trait StagingBeltExtension {
 
   fn stage(
-    &mut self, encoder: &mut CommandEncoder, target: &Buffer, byte_range: impl RangeBounds<BufferAddress>,
+    &mut self, encoder: &mut CommandEncoder, target: &Buffer, byte_range: impl RangeBounds<u64>,
   ) -> BufferViewMut;
 
   fn write_data<T: ReadBytes>(
-    &mut self, encoder: &mut CommandEncoder, target: &Buffer, byte_offset: BufferAddress, data: T,
+    &mut self, encoder: &mut CommandEncoder, target: &Buffer, byte_offset: u64, data: T,
   );
 
   fn write_iter<T: AsBytes, I: Iterator<Item=T>>(
-    &mut self, encoder: &mut CommandEncoder, target: &Buffer, byte_offset: BufferAddress, data: I,
+    &mut self, encoder: &mut CommandEncoder, target: &Buffer, byte_offset: u64, data: I,
   ) -> Result<usize, usize>;
 }
 
@@ -54,7 +54,7 @@ impl StagingBeltExtension for StagingBelt {
 
   fn stage(
     &mut self, encoder: &mut CommandEncoder,
-    target: &Buffer, byte_range: impl RangeBounds<BufferAddress>,
+    target: &Buffer, byte_range: impl RangeBounds<u64>,
   ) -> BufferViewMut {
     let byte_range = byte_range.map_into(0..target.size()).expect("byte-range can not exceed the target size");
     let byte_size = BufferSize::new(byte_range.end-byte_range.start).expect("write-buffer size can not be zero");
@@ -62,15 +62,15 @@ impl StagingBeltExtension for StagingBelt {
   }
 
   fn write_data<T: ReadBytes>(
-    &mut self, encoder: &mut CommandEncoder, target: &Buffer, byte_offset: BufferAddress, data: T,
+    &mut self, encoder: &mut CommandEncoder, target: &Buffer, byte_offset: u64, data: T,
   ) {
     let bytes = data.read_bytes();
-    self.stage(encoder, target, byte_offset..(bytes.len() as u64)).copy_from_slice(bytes);
+    self.stage(encoder, target, byte_offset..(byte_offset + bytes.len() as u64)).copy_from_slice(bytes);
   }
 
   fn write_iter<T: AsBytes, I: Iterator<Item=T>>(
     &mut self, encoder: &mut CommandEncoder,
-    target: &Buffer, byte_offset: BufferAddress, data: I,
+    target: &Buffer, byte_offset: u64, data: I,
   ) -> Result<usize, usize> {
     let hint = data.size_hint();
     let byte_size = hint.1.unwrap_or(hint.0) as u64 * size_of::<T>() as u64;
@@ -101,15 +101,15 @@ impl StagingEncoder {
     self.staging_belt.recall();
   }
 
-  pub fn stage(&mut self, target: &Buffer, range: impl RangeBounds<BufferAddress>) -> BufferViewMut {
+  pub fn stage(&mut self, target: &Buffer, range: impl RangeBounds<u64>) -> BufferViewMut {
     self.staging_belt.stage(&mut self.encoder, target, range)
   }
 
-  pub fn write_data<T: ReadBytes>(&mut self, target: &Buffer, offset: BufferAddress, data: T) {
+  pub fn write_data<T: ReadBytes>(&mut self, target: &Buffer, offset: u64, data: T) {
     self.staging_belt.write_data(&mut self.encoder, target, offset, data)
   }
 
-  pub fn write_iter<T: AsBytes, I>(&mut self, target: &Buffer, offset: BufferAddress, data: I) -> Result<usize, usize>
+  pub fn write_iter<T: AsBytes, I>(&mut self, target: &Buffer, offset: u64, data: I) -> Result<usize, usize>
     where I: Iterator<Item=T>
   {
     self.staging_belt.write_iter(&mut self.encoder, target, offset, data)
