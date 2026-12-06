@@ -101,7 +101,7 @@ async fn init_app(ctx: &mut AppCtx) -> impl FnMut(&mut AppCtx, Event) + use<> {
   }
 
   let vtx_buff = gx.buffer_from_data(BufUse::VERTEX | BufUse::COPY_DST, &vertices);
-  let vtx_size = std::mem::size_of::<Vtx>();
+  let vtx_size = size_of::<Vtx>();
 
   window.set_cursor_visible(false);
 

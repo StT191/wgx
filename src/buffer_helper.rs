@@ -1,5 +1,5 @@
 
-use std::{mem::size_of, ptr::copy_nonoverlapping, cmp::Ordering};
+use std::{ptr::copy_nonoverlapping, cmp::Ordering};
 use std::{fmt, ops::{Range, RangeBounds, Bound}, iter::Step};
 use wgpu::BufferAddress;
 use crate::{*};

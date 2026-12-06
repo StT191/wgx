@@ -197,15 +197,12 @@ async fn init_app(ctx: &mut AppCtx) -> impl FnMut(&mut AppCtx, Event) + use<> {
   world.light_matrix = light_matrix * world.rotation; // keep light
 
 
-  // staging belt
-  let mut staging_belt = StagingBelt::new(gx.device().clone(), 4 * world.clip_buffer.size());
+  // staging
+  let mut staging = StagingEncoder::new(&gx, 4 * world.clip_buffer.size());
 
-  gx.with_encoder(|mut encoder| {
-    staging_belt.write_data(&mut encoder, &world.clip_buffer, 0, &world.clip_matrix);
-    staging_belt.write_data(&mut encoder, &world.light_buffer, 0, &world.light_matrix);
-    staging_belt.finish();
-  });
-  staging_belt.recall();
+  staging.write_item(&world.clip_buffer, 0, world.clip_matrix);
+  staging.write_item(&world.light_buffer, 0, world.light_matrix);
+  staging.submit();
 
 
   // bind
@@ -238,12 +235,9 @@ async fn init_app(ctx: &mut AppCtx) -> impl FnMut(&mut AppCtx, Event) + use<> {
       world.calc_clip_matrix();
       world.light_matrix = light_matrix * world.rotation; // keep light
 
-      gx.with_encoder(|mut encoder| {
-        staging_belt.write_data(&mut encoder, &world.clip_buffer, 0, &world.clip_matrix);
-        staging_belt.write_data(&mut encoder, &world.light_buffer, 0, &world.light_matrix);
-        staging_belt.finish();
-      });
-      staging_belt.recall();
+      staging.write_item(&world.clip_buffer, 0, world.clip_matrix);
+      staging.write_item(&world.light_buffer, 0, world.light_matrix);
+      staging.submit();
     },
 
     Event::WindowEvent(WindowEvent::KeyboardInput { event: KeyEvent {
@@ -254,12 +248,9 @@ async fn init_app(ctx: &mut AppCtx) -> impl FnMut(&mut AppCtx, Event) + use<> {
         world.calc_clip_matrix();
         world.light_matrix = light_matrix * world.rotation; // keep light
 
-        gx.with_encoder(|mut encoder| {
-          staging_belt.write_data(&mut encoder, &world.clip_buffer, 0, &world.clip_matrix);
-          staging_belt.write_data(&mut encoder, &world.light_buffer, 0, &world.light_matrix);
-          staging_belt.finish();
-        });
-        staging_belt.recall();
+        staging.write_item(&world.clip_buffer, 0, world.clip_matrix);
+        staging.write_item(&world.light_buffer, 0, world.light_matrix);
+        staging.submit();
 
         window.request_redraw();
       }
